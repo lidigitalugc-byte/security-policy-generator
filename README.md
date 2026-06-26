@@ -10,9 +10,9 @@
 
 ## 🎯 Live Demo
 
-**👉 [Try it here](https://lidigitalugc.github.io/security-policy-generator/)**
+**👉 [Try it here](https://lidigitalugc-byte.github.io/security-policy-generator/)**
 
-Replace `YOUR_USERNAME` with your actual GitHub username after deployment.
+Replace `lidigitalugc-byte` with your actual GitHub username after deployment.
 
 ---
 
@@ -50,7 +50,7 @@ Replace `YOUR_USERNAME` with your actual GitHub username after deployment.
 ### Option 1: Open Locally
 
 ```bash
-git clone https://github.com/lidigitalugc/security-policy-generator.git
+git clone https://github.com/lidigitalugc-byte/security-policy-generator.git
 cd security-policy-generator
 # Double-click index.html or open with Live Server
 ```
@@ -60,7 +60,7 @@ cd security-policy-generator
 1. Fork or clone this repository
 2. Go to **Settings → Pages**
 3. Source: `Deploy from a branch` → `main` → `/ (root)`
-4. Your site is live at `https://YOUR_USERNAME.github.io/security-policy-generator/`
+4. Your site is live at `https://lidigitalugc-byte.github.io/security-policy-generator/`
 
 ### Option 3: Deploy to Netlify
 
@@ -198,7 +198,7 @@ Free for personal and commercial use. Attribution appreciated but not required.
 
 Built as a portfolio project demonstrating GRC domain knowledge, policy management, and frontend development skills.
 
-- **LinkedIn:** [Your LinkedIn URL]
+- **LinkedIn:** www.linkedin.com/in/leah-w-i-60713612b
 - **Email:** lidigitalugc@gmail.com
 
 ---
