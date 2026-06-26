@@ -2,7 +2,7 @@
 
 > A professional GRC tool that auto-generates customized information security policies based on organizational profile, industry, size, and compliance requirements.
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-View%20Site-14b8a6?style=flat-square)](https://YOUR_USERNAME.github.io/security-policy-generator/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-View%20Site-14b8a6?style=flat-square)](https://lidigitalugc.github.io/security-policy-generator/)
 [![License](https://img.shields.io/badge/License-MIT-14b8a6?style=flat-square)](LICENSE)
 [![HTML](https://img.shields.io/badge/Built%20With-HTML%2FJS%2FCSS-14b8a6?style=flat-square)](https://developer.mozilla.org/en-US/docs/Web/HTML)
 
@@ -50,7 +50,7 @@ Replace `YOUR_USERNAME` with your actual GitHub username after deployment.
 ### Option 1: Open Locally
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/security-policy-generator.git
+git clone https://github.com/lidigitalugc/security-policy-generator.git
 cd security-policy-generator
 # Double-click index.html or open with Live Server
 ```
