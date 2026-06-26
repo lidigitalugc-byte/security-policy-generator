@@ -10,7 +10,7 @@
 
 ## 🎯 Live Demo
 
-**👉 [Try it here](https://YOUR_USERNAME.github.io/security-policy-generator/)**
+**👉 [Try it here](https://lidigitalugc.github.io/security-policy-generator/)**
 
 Replace `YOUR_USERNAME` with your actual GitHub username after deployment.
 
