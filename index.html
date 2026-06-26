@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Policy Generator | GRC Tool</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a; --bg-secondary: #1e293b; --bg-card: #1e293b; --bg-input: #334155;
+            --text-primary: #f8fafc; --text-secondary: #94a3b8; --text-muted: #64748b;
+            --accent: #14b8a6; --accent-hover: #0d9488; --accent-light: #5eead4; --accent-dark: #0f766e;
+            --border: #334155; --border-focus: #14b8a6;
+            --error: #ef4444; --success: #22c55e; --warning: #f59e0b;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.3), 0 2px 4px -1px rgba(0,0,0,0.2);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.3), 0 4px 6px -2px rgba(0,0,0,0.2);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif; background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            min-height: 100vh; color: var(--text-primary); line-height: 1.6; overflow-x: hidden;
+        }
+        .bg-decoration { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .bg-decoration::before { content: ''; position: absolute; top: -10%; right: -10%; width: 500px; height: 500px; background: radial-gradient(circle, rgba(20,184,166,0.08) 0%, transparent 70%); border-radius: 50%; }
+        .bg-decoration::after { content: ''; position: absolute; bottom: -10%; left: -10%; width: 400px; height: 400px; background: radial-gradient(circle, rgba(20,184,166,0.05) 0%, transparent 70%); border-radius: 50%; }
+
+        .header { position: relative; z-index: 10; padding: 2rem 0; text-align: center; border-bottom: 1px solid var(--border); background: rgba(15,23,42,0.8); backdrop-filter: blur(10px); }
+        .header-content { max-width: 800px; margin: 0 auto; padding: 0 1.5rem; }
+        .badge { display: inline-block; padding: 0.4rem 1rem; background: rgba(20,184,166,0.15); border: 1px solid rgba(20,184,166,0.3); color: var(--accent-light); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; border-radius: 100px; margin-bottom: 1rem; }
+        .header h1 { font-size: 2.5rem; font-weight: 800; margin-bottom: 0.75rem; background: linear-gradient(135deg, var(--text-primary) 0%, var(--accent-light) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .header p { color: var(--text-secondary); font-size: 1.1rem; max-width: 600px; margin: 0 auto; }
+
+        .progress-container { max-width: 800px; margin: 0 auto; padding: 2rem 1.5rem 0; position: relative; z-index: 10; }
+        .progress-bar { display: flex; justify-content: space-between; align-items: center; position: relative; margin-bottom: 3rem; }
+        .progress-line { position: absolute; top: 50%; left: 0; right: 0; height: 2px; background: var(--border); transform: translateY(-50%); z-index: 1; }
+        .progress-line-fill { position: absolute; top: 50%; left: 0; height: 2px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); transform: translateY(-50%); z-index: 2; transition: width 0.5s ease; }
+        .progress-step { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
+        .step-circle { width: 40px; height: 40px; border-radius: 50%; background: var(--bg-secondary); border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.875rem; transition: all 0.3s ease; }
+        .progress-step.active .step-circle { background: var(--accent); border-color: var(--accent); color: var(--bg-primary); box-shadow: 0 0 20px rgba(20,184,166,0.4); }
+        .progress-step.completed .step-circle { background: var(--accent); border-color: var(--accent); color: var(--bg-primary); }
+        .step-label { font-size: 0.75rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; transition: color 0.3s ease; }
+        .progress-step.active .step-label { color: var(--accent-light); }
+
+        .main-container { max-width: 800px; margin: 0 auto; padding: 0 1.5rem 4rem; position: relative; z-index: 10; }
+        .form-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 2.5rem; box-shadow: var(--shadow-lg); position: relative; overflow: hidden; }
+        .form-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: linear-gradient(90deg, var(--accent), var(--accent-light)); }
+
+        .step-header { margin-bottom: 2rem; }
+        .step-number { display: inline-block; font-size: 0.75rem; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 0.5rem; }
+        .step-title { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.5rem; }
+        .step-description { color: var(--text-secondary); font-size: 0.95rem; }
+
+        .form-group { margin-bottom: 1.75rem; }
+        .form-label { display: block; font-weight: 600; font-size: 0.9rem; margin-bottom: 0.5rem; color: var(--text-primary); }
+        .form-label .required { color: var(--error); margin-left: 0.25rem; }
+        .tooltip-icon { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: var(--bg-input); color: var(--text-muted); font-size: 0.7rem; margin-left: 0.5rem; cursor: help; position: relative; transition: all 0.2s ease; }
+        .tooltip-icon:hover { background: var(--accent); color: var(--bg-primary); }
+        .tooltip-text { visibility: hidden; opacity: 0; position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%); background: var(--bg-secondary); border: 1px solid var(--border); color: var(--text-secondary); padding: 0.75rem 1rem; border-radius: 8px; font-size: 0.8rem; font-weight: 400; width: 280px; z-index: 100; box-shadow: var(--shadow-lg); transition: all 0.2s ease; line-height: 1.5; }
+        .tooltip-icon:hover .tooltip-text { visibility: visible; opacity: 1; }
+        .tooltip-text::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 6px solid transparent; border-top-color: var(--border); }
+
+        input[type="text"], select { width: 100%; padding: 0.875rem 1rem; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; color: var(--text-primary); font-size: 0.95rem; font-family: inherit; transition: all 0.2s ease; }
+        input[type="text"]:focus, select:focus { outline: none; border-color: var(--border-focus); box-shadow: 0 0 0 3px rgba(20,184,166,0.15); }
+        input[type="text"]::placeholder { color: var(--text-muted); }
+        select { cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 1rem center; padding-right: 2.5rem; }
+        select option { background: var(--bg-secondary); color: var(--text-primary); }
+
+        .radio-group, .checkbox-group { display: flex; flex-direction: column; gap: 0.75rem; }
+        .radio-option, .checkbox-option { display: flex; align-items: center; padding: 1rem 1.25rem; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: all 0.2s ease; }
+        .radio-option:hover, .checkbox-option:hover { border-color: var(--accent); background: rgba(20,184,166,0.05); }
+        .radio-option.selected, .checkbox-option.selected { border-color: var(--accent); background: rgba(20,184,166,0.1); }
+        input[type="radio"], input[type="checkbox"] { width: 20px; height: 20px; margin-right: 0.75rem; accent-color: var(--accent); cursor: pointer; }
+        .option-label { font-weight: 500; font-size: 0.95rem; }
+        .option-description { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; margin-left: 2.75rem; }
+        .checkbox-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 0.75rem; }
+        .checkbox-grid .checkbox-option { padding: 0.875rem 1rem; }
+
+        .form-navigation { display: flex; justify-content: space-between; align-items: center; margin-top: 2.5rem; padding-top: 2rem; border-top: 1px solid var(--border); }
+        .btn { padding: 0.875rem 2rem; border-radius: 10px; font-weight: 600; font-size: 0.95rem; cursor: pointer; transition: all 0.2s ease; border: none; font-family: inherit; display: inline-flex; align-items: center; gap: 0.5rem; }
+        .btn-secondary { background: transparent; color: var(--text-secondary); border: 1px solid var(--border); }
+        .btn-secondary:hover { background: var(--bg-input); color: var(--text-primary); border-color: var(--text-muted); }
+        .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent-hover)); color: var(--bg-primary); box-shadow: 0 4px 14px rgba(20,184,166,0.3); }
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(20,184,166,0.4); }
+        .btn-primary:active { transform: translateY(0); }
+        .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .btn-success { background: linear-gradient(135deg, var(--success), #16a34a); color: white; box-shadow: 0 4px 14px rgba(34,197,94,0.3); }
+        .btn-success:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(34,197,94,0.4); }
+
+        .error-message { color: var(--error); font-size: 0.8rem; margin-top: 0.5rem; display: none; }
+        .error-message.show { display: block; }
+        .form-group.has-error input, .form-group.has-error select { border-color: var(--error); }
+
+        .step-content { display: none; animation: fadeIn 0.4s ease; }
+        .step-content.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .review-card { background: var(--bg-input); border: 1px solid var(--border); border-radius: 12px; padding: 1.5rem; margin-bottom: 1rem; }
+        .review-card h3 { font-size: 1rem; color: var(--accent-light); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+        .review-item { display: flex; justify-content: space-between; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
+        .review-item:last-child { border-bottom: none; }
+        .review-label { color: var(--text-muted); font-size: 0.9rem; }
+        .review-value { color: var(--text-primary); font-weight: 500; font-size: 0.9rem; text-align: right; max-width: 60%; }
+        .policy-preview-list { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
+        .policy-tag { background: rgba(20,184,166,0.15); border: 1px solid rgba(20,184,166,0.3); color: var(--accent-light); padding: 0.4rem 0.875rem; border-radius: 100px; font-size: 0.8rem; font-weight: 500; }
+        .policy-tag.core { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.3); color: #86efac; }
+
+        .doc-preview { background: white; color: #1a1a1a; border-radius: 8px; padding: 2rem; font-family: 'Georgia', serif; line-height: 1.8; max-height: 500px; overflow-y: auto; margin-bottom: 1.5rem; border: 1px solid #ddd; }
+        .doc-preview h1 { font-size: 1.5rem; color: #0f172a; border-bottom: 2px solid #14b8a6; padding-bottom: 0.5rem; margin-bottom: 1rem; }
+        .doc-preview h2 { font-size: 1.2rem; color: #1e293b; margin-top: 1.5rem; margin-bottom: 0.5rem; }
+        .doc-preview h3 { font-size: 1rem; color: #334155; margin-top: 1rem; margin-bottom: 0.5rem; }
+        .doc-preview p { margin-bottom: 0.75rem; font-size: 0.9rem; }
+        .doc-preview ul { margin-left: 1.5rem; margin-bottom: 0.75rem; }
+        .doc-preview li { margin-bottom: 0.25rem; font-size: 0.9rem; }
+
+        .export-buttons { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-top: 1.5rem; }
+
+        .loading-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(15,23,42,0.95); z-index: 1000; align-items: center; justify-content: center; flex-direction: column; gap: 1.5rem; }
+        .loading-overlay.active { display: flex; }
+        .spinner { width: 50px; height: 50px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .loading-text { color: var(--text-secondary); font-size: 1rem; }
+        .loading-subtext { color: var(--text-muted); font-size: 0.85rem; }
+
+        .results-section { display: none; }
+        .results-section.active { display: block; }
+        .framework-badge { display: inline-block; padding: 0.2rem 0.6rem; background: var(--bg-input); border: 1px solid var(--border); border-radius: 4px; font-size: 0.7rem; color: var(--text-muted); margin-right: 0.5rem; margin-bottom: 0.5rem; }
+
+        @media (max-width: 640px) {
+            .header h1 { font-size: 1.75rem; }
+            .form-card { padding: 1.5rem; }
+            .checkbox-grid { grid-template-columns: 1fr; }
+            .form-navigation { flex-direction: column-reverse; gap: 1rem; }
+            .btn { width: 100%; justify-content: center; }
+            .step-label { display: none; }
+            .export-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-decoration"></div>
+    <header class="header">
+        <div class="header-content">
+            <div class="badge">GRC Tool</div>
+            <h1>Security Policy Generator</h1>
+            <p>Generate customized information security policies tailored to your organization's size, industry, and compliance requirements.</p>
+        </div>
+    </header>
+    <div class="progress-container" id="progressContainer">
+        <div class="progress-bar">
+            <div class="progress-line"></div>
+            <div class="progress-line-fill" id="progressLineFill"></div>
+            <div class="progress-step active" data-step="1"><div class="step-circle">1</div><div class="step-label">Profile</div></div>
+            <div class="progress-step" data-step="2"><div class="step-circle">2</div><div class="step-label">Operations</div></div>
+            <div class="progress-step" data-step="3"><div class="step-circle">3</div><div class="step-label">Compliance</div></div>
+            <div class="progress-step" data-step="4"><div class="step-circle">4</div><div class="step-label">Review</div></div>
+        </div>
+    </div>
+    <main class="main-container">
+        <div id="formSection">
+            <div class="form-card">
+                <form id="policyForm">
+                    <div class="step-content active" id="step1">
+                        <div class="step-header">
+                            <div class="step-number">Step 1 of 4</div>
+                            <h2 class="step-title">Organization Profile</h2>
+                            <p class="step-description">Tell us about your organization to customize the policy framework.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Company Name <span class="required">*</span><span class="tooltip-icon">i<span class="tooltip-text">Enter your organization's legal name as it will appear in the generated policy documents.</span></span></label>
+                            <input type="text" id="companyName" name="companyName" placeholder="e.g., Acme Corporation" required>
+                            <div class="error-message" id="error-companyName">Please enter your company name.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Industry <span class="required">*</span><span class="tooltip-icon">i<span class="tooltip-text">Your industry determines which regulatory frameworks and specialized policies are included.</span></span></label>
+                            <select id="industry" name="industry" required>
+                                <option value="" disabled selected>Select your industry</option>
+                                <option value="Healthcare">Healthcare</option>
+                                <option value="Finance">Finance / Banking</option>
+                                <option value="SaaS">SaaS / Technology</option>
+                                <option value="Manufacturing">Manufacturing</option>
+                                <option value="Retail">Retail / E-commerce</option>
+                                <option value="Education">Education</option>
+                                <option value="Government">Government / Public Sector</option>
+                                <option value="Legal">Legal / Professional Services</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <div class="error-message" id="error-industry">Please select an industry.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Company Size <span class="required">*</span><span class="tooltip-icon">i<span class="tooltip-text">Company size affects policy complexity, role definitions, and governance structure.</span></span></label>
+                            <div class="radio-group" id="companySize">
+                                <label class="radio-option" data-value="1-10"><input type="radio" name="companySize" value="1-10" required><span class="option-label">1–10 employees</span></label>
+                                <label class="radio-option" data-value="11-50"><input type="radio" name="companySize" value="11-50"><span class="option-label">11–50 employees</span></label>
+                                <label class="radio-option" data-value="51-200"><input type="radio" name="companySize" value="51-200"><span class="option-label">51–200 employees</span></label>
+                                <label class="radio-option" data-value="200+"><input type="radio" name="companySize" value="200+"><span class="option-label">200+ employees</span></label>
+                            </div>
+                            <div class="error-message" id="error-companySize">Please select a company size.</div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Primary Jurisdiction <span class="required">*</span><span class="tooltip-icon">i<span class="tooltip-text">Determines which data protection laws and regulatory requirements apply.</span></span></label>
+                            <select id="jurisdiction" name="jurisdiction" required>
+                                <option value="" disabled selected>Select primary jurisdiction</option>
+                                <option value="US">United States</option>
+                                <option value="EU">European Union</option>
+                                <option value="UK">United Kingdom</option>
+                                <option value="Canada">Canada</option>
+                                <option value="Australia">Australia</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <div class="error-message" id="error-jurisdiction">Please select a jurisdiction.</div>
+                        </div>
+                    </div>
+                    <div class="step-content" id="step2">
+                        <div class="step-header">
+                            <div class="step-number">Step 2 of 4</div>
+                            <h2 class="step-title">Data & Operations</h2>
+                            <p class="step-description">Describe your data handling and operational environment.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you handle sensitive customer data?<span class="tooltip-icon">i<span class="tooltip-text">Sensitive data includes PII, financial data, health records, or data that could harm individuals if exposed.</span></span></label>
+                            <div class="radio-group" id="hasSensitiveData">
+                                <label class="radio-option" data-value="Yes"><input type="radio" name="hasSensitiveData" value="Yes"><span class="option-label">Yes</span></label>
+                                <label class="radio-option" data-value="No"><input type="radio" name="hasSensitiveData" value="No"><span class="option-label">No</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you process payment card transactions?<span class="tooltip-icon">i<span class="tooltip-text">If you accept, process, or store payment card data, PCI-DSS compliance requirements will be included.</span></span></label>
+                            <div class="radio-group" id="hasPaymentProcessing">
+                                <label class="radio-option" data-value="Yes"><input type="radio" name="hasPaymentProcessing" value="Yes"><span class="option-label">Yes</span></label>
+                                <label class="radio-option" data-value="No"><input type="radio" name="hasPaymentProcessing" value="No"><span class="option-label">No</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you handle protected health information (PHI)?<span class="tooltip-icon">i<span class="tooltip-text">PHI includes any health information that can identify an individual. Required for HIPAA compliance.</span></span></label>
+                            <div class="radio-group" id="hasPHI">
+                                <label class="radio-option" data-value="Yes"><input type="radio" name="hasPHI" value="Yes"><span class="option-label">Yes</span></label>
+                                <label class="radio-option" data-value="No"><input type="radio" name="hasPHI" value="No"><span class="option-label">No</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you have employees working remotely?<span class="tooltip-icon">i<span class="tooltip-text">Remote work policies cover VPN usage, home office security, and device management.</span></span></label>
+                            <div class="radio-group" id="remoteWork">
+                                <label class="radio-option" data-value="All remote"><input type="radio" name="remoteWork" value="All remote"><span class="option-label">All remote</span></label>
+                                <label class="radio-option" data-value="Hybrid"><input type="radio" name="remoteWork" value="Hybrid"><span class="option-label">Hybrid</span></label>
+                                <label class="radio-option" data-value="Office-based"><input type="radio" name="remoteWork" value="Office-based"><span class="option-label">Office-based</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you use cloud service providers?<span class="tooltip-icon">i<span class="tooltip-text">Cloud security policies address data residency, shared responsibility, and provider-specific controls.</span></span></label>
+                            <div class="radio-group" id="cloudProviders">
+                                <label class="radio-option" data-value="AWS"><input type="radio" name="cloudProviders" value="AWS"><span class="option-label">AWS</span></label>
+                                <label class="radio-option" data-value="Azure"><input type="radio" name="cloudProviders" value="Azure"><span class="option-label">Azure</span></label>
+                                <label class="radio-option" data-value="GCP"><input type="radio" name="cloudProviders" value="GCP"><span class="option-label">Google Cloud</span></label>
+                                <label class="radio-option" data-value="Multiple"><input type="radio" name="cloudProviders" value="Multiple"><span class="option-label">Multiple providers</span></label>
+                                <label class="radio-option" data-value="None"><input type="radio" name="cloudProviders" value="None"><span class="option-label">None / On-premises only</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do third-party vendors access your data or systems?<span class="tooltip-icon">i<span class="tooltip-text">Third-party risk management policies ensure vendors meet your security standards.</span></span></label>
+                            <div class="radio-group" id="hasThirdPartyVendors">
+                                <label class="radio-option" data-value="Yes"><input type="radio" name="hasThirdPartyVendors" value="Yes"><span class="option-label">Yes</span></label>
+                                <label class="radio-option" data-value="No"><input type="radio" name="hasThirdPartyVendors" value="No"><span class="option-label">No</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Do you allow employees to use personal devices for work (BYOD)?<span class="tooltip-icon">i<span class="tooltip-text">BYOD policies define security requirements for personal devices accessing corporate data.</span></span></label>
+                            <div class="radio-group" id="hasBYOD">
+                                <label class="radio-option" data-value="Yes"><input type="radio" name="hasBYOD" value="Yes"><span class="option-label">Yes, fully permitted</span></label>
+                                <label class="radio-option" data-value="Limited"><input type="radio" name="hasBYOD" value="Limited"><span class="option-label">Limited / Approved roles only</span></label>
+                                <label class="radio-option" data-value="No"><input type="radio" name="hasBYOD" value="No"><span class="option-label">No, company devices only</span></label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="step-content" id="step3">
+                        <div class="step-header">
+                            <div class="step-number">Step 3 of 4</div>
+                            <h2 class="step-title">Compliance Requirements</h2>
+                            <p class="step-description">Select applicable frameworks to align policies with regulatory obligations.</p>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Select applicable compliance frameworks<span class="tooltip-icon">i<span class="tooltip-text">Policies will be mapped to selected frameworks with specific controls and requirements included.</span></span></label>
+                            <div class="checkbox-grid" id="regulations">
+                                <label class="checkbox-option" data-value="HIPAA"><input type="checkbox" name="regulations" value="HIPAA"><span class="option-label">HIPAA</span></label>
+                                <label class="checkbox-option" data-value="PCI-DSS"><input type="checkbox" name="regulations" value="PCI-DSS"><span class="option-label">PCI-DSS</span></label>
+                                <label class="checkbox-option" data-value="GDPR"><input type="checkbox" name="regulations" value="GDPR"><span class="option-label">GDPR</span></label>
+                                <label class="checkbox-option" data-value="SOC 2"><input type="checkbox" name="regulations" value="SOC 2"><span class="option-label">SOC 2</span></label>
+                                <label class="checkbox-option" data-value="ISO 27001"><input type="checkbox" name="regulations" value="ISO 27001"><span class="option-label">ISO 27001</span></label>
+                                <label class="checkbox-option" data-value="NIST CSF"><input type="checkbox" name="regulations" value="NIST CSF"><span class="option-label">NIST CSF</span></label>
+                                <label class="checkbox-option" data-value="None"><input type="checkbox" name="regulations" value="None"><span class="option-label">None / Not sure</span></label>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Additional Notes (Optional)<span class="tooltip-icon">i<span class="tooltip-text">Any specific requirements, existing frameworks, or special considerations for your organization.</span></span></label>
+                            <input type="text" id="additionalNotes" name="additionalNotes" placeholder="e.g., We have a hybrid AWS-Azure environment">
+                        </div>
+                    </div>
+                    <div class="step-content" id="step4">
+                        <div class="step-header">
+                            <div class="step-number">Step 4 of 4</div>
+                            <h2 class="step-title">Review & Generate</h2>
+                            <p class="step-description">Verify your inputs and preview the policies that will be generated.</p>
+                        </div>
+                        <div class="review-card">
+                            <h3>Organization Profile</h3>
+                            <div class="review-item"><span class="review-label">Company Name</span><span class="review-value" id="review-companyName">—</span></div>
+                            <div class="review-item"><span class="review-label">Industry</span><span class="review-value" id="review-industry">—</span></div>
+                            <div class="review-item"><span class="review-label">Company Size</span><span class="review-value" id="review-companySize">—</span></div>
+                            <div class="review-item"><span class="review-label">Jurisdiction</span><span class="review-value" id="review-jurisdiction">—</span></div>
+                        </div>
+                        <div class="review-card">
+                            <h3>Data & Operations</h3>
+                            <div class="review-item"><span class="review-label">Sensitive Customer Data</span><span class="review-value" id="review-hasSensitiveData">—</span></div>
+                            <div class="review-item"><span class="review-label">Payment Processing</span><span class="review-value" id="review-hasPaymentProcessing">—</span></div>
+                            <div class="review-item"><span class="review-label">PHI Handling</span><span class="review-value" id="review-hasPHI">—</span></div>
+                            <div class="review-item"><span class="review-label">Remote Work</span><span class="review-value" id="review-remoteWork">—</span></div>
+                            <div class="review-item"><span class="review-label">Cloud Providers</span><span class="review-value" id="review-cloudProviders">—</span></div>
+                            <div class="review-item"><span class="review-label">Third-Party Vendors</span><span class="review-value" id="review-hasThirdPartyVendors">—</span></div>
+                            <div class="review-item"><span class="review-label">BYOD</span><span class="review-value" id="review-hasBYOD">—</span></div>
+                        </div>
+                        <div class="review-card">
+                            <h3>Compliance Frameworks</h3>
+                            <div class="review-item"><span class="review-label">Selected Frameworks</span><span class="review-value" id="review-regulations">—</span></div>
+                        </div>
+                        <div class="review-card">
+                            <h3>Policies to be Generated</h3>
+                            <div class="policy-preview-list" id="policyPreview"></div>
+                        </div>
+                    </div>
+                    <div class="form-navigation">
+                        <button type="button" class="btn btn-secondary" id="prevBtn" style="visibility: hidden;">← Back</button>
+                        <button type="button" class="btn btn-primary" id="nextBtn">Next Step →</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+        <div class="results-section" id="resultsSection">
+            <div class="form-card">
+                <div class="step-header">
+                    <div class="step-number">Complete</div>
+                    <h2 class="step-title">Your Security Policy Suite is Ready</h2>
+                    <p class="step-description">Preview your generated policies below and export in your preferred format.</p>
+                </div>
+                <div class="review-card">
+                    <h3>Generated Policies</h3>
+                    <div class="policy-preview-list" id="generatedPolicyList"></div>
+                </div>
+                <div class="review-card">
+                    <h3>Framework Mappings</h3>
+                    <div id="frameworkMappings"></div>
+                </div>
+                <div class="doc-preview" id="docPreview"></div>
+                <div class="export-buttons">
+                    <button class="btn btn-primary" onclick="exportPDF()">📄 Download PDF</button>
+                    <button class="btn btn-secondary" onclick="exportMarkdown()">📝 Download Markdown</button>
+                    <button class="btn btn-secondary" onclick="exportText()">📋 Download Plain Text</button>
+                    <button class="btn btn-success" onclick="startOver()">🔄 Start Over</button>
+                </div>
+            </div>
+        </div>
+    </main>
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Generating your security policies...</div>
+        <div class="loading-subtext" id="loadingSubtext">Assembling templates...</div>
+    </div>
+<script>
+        // ============================================
+        // POLICY TEMPLATE LIBRARY
+        // ============================================
+        const policyTemplates = {
+            acceptable_use: {
+                id: "acceptable_use", title: "Acceptable Use Policy", version: "1.0", classification: "Internal Use", required: true,
+                frameworkMappings: { "NIST": ["AC-1","AC-8"], "ISO27001": ["A.8.1.3"], "HIPAA": ["164.308(a)(4)"], "SOC 2": ["CC6.1"], "PCI-DSS": ["12.3"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes the rules and guidelines for acceptable use of {{COMPANY_NAME}}'s information systems, networks, and digital resources. The purpose is to protect the confidentiality, integrity, and availability of organizational assets while enabling business operations." },
+                    { heading: "2. Scope", content: "This policy applies to all employees, contractors, temporary workers, vendors, and any other individuals who access {{COMPANY_NAME}}'s information systems, regardless of location or device ownership." },
+                    { heading: "3. Policy", subsections: [
+                        { heading: "3.1 General Use", content: "All users of {{COMPANY_NAME}}'s information systems must: (a) protect their authentication credentials and not share passwords; (b) use company resources primarily for business purposes; (c) report security incidents or suspected breaches to {{SECURITY_CONTACT}} immediately; (d) comply with all applicable laws and regulations including {{REGULATORY_FRAMEWORKS}}." },
+                        { heading: "3.2 Prohibited Activities", content: "Users are prohibited from: (a) accessing systems or data without authorization; (b) installing unauthorized software or hardware; (c) using company systems for illegal activities, harassment, or distribution of malicious content; (d) bypassing security controls or attempting to circumvent monitoring." },
+                        { heading: "3.3 Remote Access", content: "{{REMOTE_ACCESS_POLICY}}", conditional: "remoteWork !== 'Office-based'" },
+                        { heading: "3.4 Bring Your Own Device (BYOD)", content: "{{BYOD_POLICY}}", conditional: "hasBYOD === 'Yes' || hasBYOD === 'Limited'" },
+                        { heading: "3.5 Cloud Services Usage", content: "{{CLOUD_USAGE_POLICY}}", conditional: "cloudProviders !== 'None'" }
+                    ]},
+                    { heading: "4. Roles and Responsibilities", content: "The {{POLICY_OWNER}} is responsible for enforcing this policy. All users are responsible for compliance. Violations must be reported to {{SECURITY_CONTACT}}." },
+                    { heading: "5. Enforcement", content: "Violations of this policy may result in disciplinary action, up to and including termination of employment or contractual relationship, and may result in legal action where applicable." },
+                    { heading: "6. Review and Maintenance", content: "This policy shall be reviewed annually and updated as needed. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            access_control: {
+                id: "access_control", title: "Access Control Policy", version: "1.0", classification: "Internal Use", required: true,
+                frameworkMappings: { "NIST": ["AC-2","AC-3","AC-17"], "ISO27001": ["A.9.1","A.9.2","A.9.4"], "HIPAA": ["164.308(a)(4)"], "SOC 2": ["CC6.1","CC6.2"], "PCI-DSS": ["7.1","8.1"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy defines the requirements for controlling access to {{COMPANY_NAME}}'s information systems and data, ensuring that only authorized individuals have appropriate levels of access." },
+                    { heading: "2. Scope", content: "This policy applies to all systems, applications, networks, and data repositories owned or managed by {{COMPANY_NAME}}." },
+                    { heading: "3. Policy", subsections: [
+                        { heading: "3.1 Least Privilege", content: "Access rights shall be granted based on the principle of least privilege. Users shall only receive the minimum level of access necessary to perform their job functions." },
+                        { heading: "3.2 Authentication", content: "All users must authenticate before accessing company systems. {{MFA_REQUIREMENT}} Passwords must meet complexity requirements and be changed every {{PASSWORD_EXPIRY}}." },
+                        { heading: "3.3 Access Reviews", content: "{{ACCESS_REVIEW_SCHEDULE}} The {{POLICY_OWNER}} shall conduct periodic reviews of user access rights to ensure appropriateness." },
+                        { heading: "3.4 Remote Access", content: "{{REMOTE_ACCESS_CONTROLS}}", conditional: "remoteWork !== 'Office-based'" },
+                        { heading: "3.5 Privileged Access", content: "{{PRIVILEGED_ACCESS_POLICY}}" }
+                    ]},
+                    { heading: "4. Roles and Responsibilities", content: "The {{POLICY_OWNER}} manages access control. Managers approve access requests for their direct reports. Users must report lost credentials within 24 hours." },
+                    { heading: "5. Enforcement", content: "Unauthorized access attempts will be logged and investigated. Violations may result in immediate access revocation and disciplinary action." },
+                    { heading: "6. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            data_classification: {
+                id: "data_classification", title: "Data Classification and Handling Policy", version: "1.0", classification: "Internal Use", required: true,
+                frameworkMappings: { "NIST": ["MP-3","SC-28"], "ISO27001": ["A.8.2"], "HIPAA": ["164.312(a)(2)(iv)"], "SOC 2": ["CC6.1","CC6.7"], "PCI-DSS": ["3.4","3.5","3.6"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes a framework for classifying and handling {{COMPANY_NAME}}'s data assets according to their sensitivity and value to the organization." },
+                    { heading: "2. Scope", content: "This policy applies to all data created, received, stored, processed, or transmitted by {{COMPANY_NAME}}, regardless of format or location." },
+                    { heading: "3. Data Classification Levels", subsections: [
+                        { heading: "3.1 Public", content: "Information that may be freely shared with the public. Disclosure poses no risk to {{COMPANY_NAME}}. Examples: marketing materials, published reports." },
+                        { heading: "3.2 Internal", content: "Information intended for internal use only. Unauthorized disclosure could cause minor harm. Examples: internal memos, organizational charts." },
+                        { heading: "3.3 Confidential", content: "Sensitive information requiring protection. Unauthorized disclosure could cause significant harm. Examples: customer data, financial records, {{PHI_MENTION}}." },
+                        { heading: "3.4 Restricted", content: "Highly sensitive information. Unauthorized disclosure could cause severe harm or legal liability. Examples: trade secrets, encryption keys, {{PCI_MENTION}}." }
+                    ]},
+                    { heading: "4. Handling Requirements", subsections: [
+                        { heading: "4.1 Storage", content: "Confidential and Restricted data must be stored on encrypted systems. {{ENCRYPTION_REQUIREMENT}}" },
+                        { heading: "4.2 Transmission", content: "Confidential and Restricted data must be transmitted using encrypted channels. Email containing sensitive data must be encrypted." },
+                        { heading: "4.3 Disposal", content: "Data must be securely destroyed when no longer needed, using methods appropriate to the classification level." },
+                        { heading: "4.4 Third-Party Sharing", content: "{{THIRDPARTY_DATA_SHARING}}", conditional: "hasThirdPartyVendors === 'Yes'" }
+                    ]},
+                    { heading: "5. Roles and Responsibilities", content: "Data owners are responsible for classification. The {{POLICY_OWNER}} oversees compliance. All employees must handle data according to its classification." },
+                    { heading: "6. Enforcement", content: "Failure to properly classify or handle data may result in disciplinary action and may trigger breach notification requirements under applicable law." },
+                    { heading: "7. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            incident_response: {
+                id: "incident_response", title: "Incident Response Policy", version: "1.0", classification: "Internal Use", required: true,
+                frameworkMappings: { "NIST": ["IR-1","IR-4","IR-6"], "ISO27001": ["A.16.1"], "HIPAA": ["164.308(a)(6)"], "SOC 2": ["CC7.3","CC7.4"], "PCI-DSS": ["12.10"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes the framework for detecting, reporting, assessing, and responding to security incidents at {{COMPANY_NAME}}." },
+                    { heading: "2. Scope", content: "This policy applies to all security incidents affecting {{COMPANY_NAME}}'s information systems, data, or operations, including suspected and confirmed incidents." },
+                    { heading: "3. Definitions", content: "Security Incident: Any attempted or successful unauthorized access, use, disclosure, modification, or destruction of information or interference with system operations." },
+                    { heading: "4. Incident Response Process", subsections: [
+                        { heading: "4.1 Detection", content: "Incidents may be detected through automated monitoring, user reports, third-party notifications, or routine audits. All employees must report suspected incidents immediately to {{SECURITY_CONTACT}}." },
+                        { heading: "4.2 Reporting", content: "Incidents must be reported within {{REPORTING_TIMEFRAME}}. Reports should include: time of discovery, systems affected, nature of incident, and initial impact assessment." },
+                        { heading: "4.3 Assessment", content: "The {{INCIDENT_RESPONSE_TEAM}} will assess the severity and scope of the incident. Incidents are classified as: Low, Medium, High, or Critical." },
+                        { heading: "4.4 Containment", content: "Immediate actions to limit damage and preserve evidence. This may include isolating affected systems, revoking compromised credentials, and activating backup systems." },
+                        { heading: "4.5 Eradication and Recovery", content: "Remove the root cause of the incident and restore affected systems to normal operation. Validate system integrity before returning to production." },
+                        { heading: "4.6 Post-Incident Review", content: "{{POST_INCIDENT_REVIEW}} A lessons-learned review shall be conducted within {{REVIEW_TIMEFRAME}} of incident resolution." }
+                    ]},
+                    { heading: "5. Roles and Responsibilities", content: "{{INCIDENT_ROLES}} All employees must report incidents promptly. Retaliation against reporters is prohibited." },
+                    { heading: "6. Enforcement", content: "Failure to report security incidents or interference with incident response activities may result in disciplinary action." },
+                    { heading: "7. Review and Maintenance", content: "This policy and associated procedures shall be tested annually through tabletop exercises. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            risk_assessment: {
+                id: "risk_assessment", title: "Risk Assessment Policy", version: "1.0", classification: "Internal Use", required: true,
+                frameworkMappings: { "NIST": ["RA-1","RA-3"], "ISO27001": ["A.12.6","A.14.2"], "HIPAA": ["164.308(a)(1)"], "SOC 2": ["CC3.1","CC3.2"], "PCI-DSS": ["12.2"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes the requirements for conducting risk assessments to identify, analyze, and mitigate risks to {{COMPANY_NAME}}'s information assets." },
+                    { heading: "2. Scope", content: "This policy applies to all information systems, processes, and third-party relationships that could impact {{COMPANY_NAME}}'s security posture." },
+                    { heading: "3. Risk Assessment Process", subsections: [
+                        { heading: "3.1 Frequency", content: "Formal risk assessments shall be conducted {{RISK_ASSESSMENT_FREQUENCY}}. Ad-hoc assessments shall be performed when significant changes occur." },
+                        { heading: "3.2 Methodology", content: "Risk shall be evaluated based on: (a) Threat likelihood, (b) Vulnerability existence, (c) Impact to confidentiality, integrity, and availability, (d) Existing controls effectiveness." },
+                        { heading: "3.3 Risk Treatment", content: "Identified risks shall be treated through: acceptance, mitigation, transfer, or avoidance. Treatment decisions must be documented and approved by {{RISK_APPROVER}}." },
+                        { heading: "3.4 Third-Party Risk", content: "{{THIRDPARTY_RISK_SECTION}}", conditional: "hasThirdPartyVendors === 'Yes'" }
+                    ]},
+                    { heading: "4. Roles and Responsibilities", content: "The {{POLICY_OWNER}} coordinates risk assessments. Department heads identify risks within their areas. Executive leadership approves risk treatment plans." },
+                    { heading: "5. Enforcement", content: "Failure to participate in risk assessments or implement approved risk treatments may result in disciplinary action." },
+                    { heading: "6. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            hipaa_security: {
+                id: "hipaa_security", title: "HIPAA Security Rule Compliance Policy", version: "1.0", classification: "Restricted", required: false,
+                condition: (a) => a.industry === 'Healthcare' || a.hasPHI === 'Yes' || (a.regulations && a.regulations.includes('HIPAA')),
+                frameworkMappings: { "HIPAA": ["164.308","164.310","164.312","164.314","164.316"], "NIST": ["AC-1","AU-1","SC-1"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy ensures {{COMPANY_NAME}}'s compliance with the HIPAA Security Rule (45 CFR Part 160 and Subparts A and C of Part 164) for the protection of electronic protected health information (ePHI)." },
+                    { heading: "2. Scope", content: "This policy applies to all workforce members who create, receive, maintain, or transmit ePHI on behalf of {{COMPANY_NAME}}." },
+                    { heading: "3. Administrative Safeguards", subsections: [
+                        { heading: "3.1 Security Management Process", content: "{{COMPANY_NAME}} shall implement policies and procedures to prevent, detect, contain, and correct security violations. Risk analysis shall be conducted annually." },
+                        { heading: "3.2 Assigned Security Responsibilities", content: "A Security Official ({{POLICY_OWNER}}) shall be identified who is responsible for the development and implementation of HIPAA security policies." },
+                        { heading: "3.3 Workforce Security", content: "All workforce members with access to ePHI shall be authorized and trained on security policies. Access shall be terminated upon employment separation within {{TERMINATION_TIMEFRAME}}." },
+                        { heading: "3.4 Information Access Management", content: "Access to ePHI shall be limited to the minimum necessary to perform job functions. Access rights shall be reviewed {{ACCESS_REVIEW_FREQUENCY}}." },
+                        { heading: "3.5 Security Awareness and Training", content: "All workforce members shall receive security awareness training upon hire and {{TRAINING_FREQUENCY}} thereafter." }
+                    ]},
+                    { heading: "4. Physical Safeguards", content: "Physical access to systems containing ePHI shall be controlled. Workstations shall be secured when unattended. Device and media controls shall be implemented for ePHI storage and disposal." },
+                    { heading: "5. Technical Safeguards", subsections: [
+                        { heading: "5.1 Access Control", content: "Unique user IDs, emergency access procedures, automatic logoff, and encryption/decryption mechanisms shall be implemented for ePHI." },
+                        { heading: "5.2 Audit Controls", content: "Hardware, software, and procedural mechanisms shall record and examine access and activity in systems containing ePHI." },
+                        { heading: "5.3 Integrity", content: "Mechanisms shall be implemented to authenticate ePHI and protect it from improper alteration or destruction." },
+                        { heading: "5.4 Transmission Security", content: "ePHI transmitted over electronic networks shall be protected from unauthorized access through integrity controls and encryption." }
+                    ]},
+                    { heading: "6. Business Associate Agreements", content: "{{COMPANY_NAME}} shall execute Business Associate Agreements (BAAs) with all vendors who create, receive, maintain, or transmit ePHI on our behalf. BAAs shall be reviewed annually." },
+                    { heading: "7. Breach Notification", content: "In the event of a breach of unsecured ePHI, {{COMPANY_NAME}} shall notify affected individuals, the Secretary of HHS, and prominent media outlets (if applicable) in accordance with the Breach Notification Rule." },
+                    { heading: "8. Enforcement", content: "Violations of HIPAA policies may result in disciplinary action up to and including termination. Willful neglect may result in civil monetary penalties and criminal liability." },
+                    { heading: "9. Review and Maintenance", content: "This policy shall be reviewed annually and updated to reflect changes in regulations, technology, and organizational practices. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            pci_dss: {
+                id: "pci_dss", title: "PCI-DSS Compliance Policy", version: "1.0", classification: "Restricted", required: false,
+                condition: (a) => a.hasPaymentProcessing === 'Yes' || (a.regulations && a.regulations.includes('PCI-DSS')),
+                frameworkMappings: { "PCI-DSS": ["1.0","2.0","3.0","4.0","5.0","6.0","7.0","8.0","9.0","10.0","11.0","12.0"], "NIST": ["SC-7","SC-8","SI-4"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes requirements for protecting cardholder data (CHD) and maintaining PCI-DSS compliance at {{COMPANY_NAME}}." },
+                    { heading: "2. Scope", content: "This policy applies to all systems, networks, and personnel that store, process, or transmit cardholder data or sensitive authentication data." },
+                    { heading: "3. Cardholder Data Environment (CDE)", content: "The CDE includes all people, processes, and technology that store, process, or transmit cardholder data. Access to the CDE shall be strictly limited and monitored." },
+                    { heading: "4. Key Requirements", subsections: [
+                        { heading: "4.1 Network Security", content: "Firewalls shall be installed and maintained to protect cardholder data. Default passwords and security parameters must be changed." },
+                        { heading: "4.2 Data Protection", content: "Cardholder data must be protected wherever it is stored. Encryption shall be used for transmission across open, public networks." },
+                        { heading: "4.3 Vulnerability Management", content: "Anti-virus software shall be deployed and maintained. Security patches shall be applied within {{PATCH_TIMEFRAME}} of release." },
+                        { heading: "4.4 Access Control", content: "Access to cardholder data shall be restricted to business need-to-know. Unique IDs shall be assigned to each user. Physical access to cardholder data shall be restricted." },
+                        { heading: "4.5 Monitoring and Testing", content: "All access to network resources and cardholder data shall be logged and monitored. Security systems and processes shall be tested regularly." }
+                    ]},
+                    { heading: "5. Roles and Responsibilities", content: "The {{POLICY_OWNER}} oversees PCI-DSS compliance. IT manages technical controls. All employees handling payment data must complete annual PCI awareness training." },
+                    { heading: "6. Enforcement", content: "Non-compliance with PCI-DSS requirements may result in disciplinary action, fines from payment brands, and loss of payment processing privileges." },
+                    { heading: "7. Review and Maintenance", content: "PCI-DSS compliance shall be validated annually through Self-Assessment Questionnaire (SAQ) or Report on Compliance (ROC). Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            gdpr: {
+                id: "gdpr", title: "GDPR Data Protection Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.jurisdiction === 'EU' || (a.regulations && a.regulations.includes('GDPR')),
+                frameworkMappings: { "GDPR": ["Art.5","Art.25","Art.32","Art.33","Art.34"], "ISO27001": ["A.18.1"], "NIST": ["PR.IP-1","PR.IP-2"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy ensures {{COMPANY_NAME}}'s compliance with the General Data Protection Regulation (EU) 2016/679 (GDPR) for the processing of personal data of individuals in the European Union." },
+                    { heading: "2. Scope", content: "This policy applies to all processing of personal data of EU data subjects, regardless of {{COMPANY_NAME}}'s location." },
+                    { heading: "3. Data Protection Principles", content: "All personal data processing shall comply with GDPR Article 5 principles: lawfulness/fairness/transparency, purpose limitation, data minimization, accuracy, storage limitation, integrity/confidentiality, and accountability." },
+                    { heading: "4. Data Subject Rights", subsections: [
+                        { heading: "4.1 Rights Overview", content: "Data subjects have the right to: access, rectification, erasure (right to be forgotten), restriction of processing, data portability, and objection to processing." },
+                        { heading: "4.2 Request Handling", content: "Data subject requests shall be acknowledged within {{REQUEST_ACKNOWLEDGMENT}} and fulfilled within {{REQUEST_FULFILLMENT}} unless exceptional circumstances apply." }
+                    ]},
+                    { heading: "5. Lawful Basis for Processing", content: "{{COMPANY_NAME}} shall document the lawful basis for all personal data processing activities. Consent shall be freely given, specific, informed, and unambiguous." },
+                    { heading: "6. Data Protection by Design and Default", content: "Privacy considerations shall be integrated into all systems, services, and processes from the outset. Only necessary personal data shall be collected and processed." },
+                    { heading: "7. Data Breach Notification", content: "Personal data breaches shall be reported to the supervisory authority within 72 hours of becoming aware, unless the breach is unlikely to result in risk to individuals. Affected individuals shall be notified without undue delay if high risk." },
+                    { heading: "8. Data Protection Officer (DPO)", content: "{{DPO_REQUIREMENT}}" },
+                    { heading: "9. International Transfers", content: "Personal data transfers outside the EEA shall only occur with appropriate safeguards, such as Standard Contractual Clauses (SCCs) or adequacy decisions." },
+                    { heading: "10. Enforcement", content: "Non-compliance with GDPR may result in fines up to €20 million or 4% of global annual turnover, whichever is higher." },
+                    { heading: "11. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            remote_work: {
+                id: "remote_work", title: "Remote Work Security Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.remoteWork !== 'Office-based',
+                frameworkMappings: { "NIST": ["AC-17","SC-7"], "ISO27001": ["A.6.2.2","A.13.2.1"], "SOC 2": ["CC6.1","CC6.6"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes security requirements for employees working remotely to ensure the protection of {{COMPANY_NAME}}'s information assets outside the corporate environment." },
+                    { heading: "2. Scope", content: "This policy applies to all employees, contractors, and vendors who access {{COMPANY_NAME}}'s systems or data from locations outside the primary office." },
+                    { heading: "3. Remote Access Requirements", subsections: [
+                        { heading: "3.1 VPN Usage", content: "All remote access to {{COMPANY_NAME}}'s internal network must use the approved VPN solution. Split tunneling is {{SPLIT_TUNNEL_POLICY}}." },
+                        { heading: "3.2 Multi-Factor Authentication", content: "Multi-factor authentication (MFA) is mandatory for all remote access to company systems." },
+                        { heading: "3.3 Home Network Security", content: "Remote workers shall secure their home Wi-Fi with WPA3 or WPA2 encryption. Default router passwords must be changed." },
+                        { heading: "3.4 Device Security", content: "All devices used for remote work must have: (a) Full-disk encryption enabled, (b) Automatic screen lock after {{SCREEN_LOCK_TIMEOUT}}, (c) Current security patches, (d) Approved endpoint protection." }
+                    ]},
+                    { heading: "4. Physical Security", content: "Remote workers shall maintain physical security of company assets. Devices shall not be left unattended in public spaces. Sensitive documents shall be stored securely." },
+                    { heading: "5. Communication Security", content: "Sensitive communications shall use approved encrypted channels. Public Wi-Fi shall not be used for accessing company systems without VPN." },
+                    { heading: "6. Incident Reporting", content: "Lost or stolen devices must be reported to {{SECURITY_CONTACT}} within {{REPORTING_TIMEFRAME}}. Suspected security incidents must be reported immediately." },
+                    { heading: "7. Roles and Responsibilities", content: "IT provides remote access infrastructure and support. Employees comply with all remote work security requirements. Managers ensure their teams follow this policy." },
+                    { heading: "8. Enforcement", content: "Failure to comply with remote work security requirements may result in revocation of remote access privileges and disciplinary action." },
+                    { heading: "9. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            cloud_security: {
+                id: "cloud_security", title: "Cloud Security Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.cloudProviders !== 'None',
+                frameworkMappings: { "NIST": ["SC-7","SC-8","SA-9"], "ISO27001": ["A.13.1","A.15.1"], "SOC 2": ["CC6.1","CC6.6","CC6.7"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes security requirements for the use of cloud services at {{COMPANY_NAME}}, ensuring data protection and compliance in cloud environments." },
+                    { heading: "2. Scope", content: "This policy applies to all cloud services used by {{COMPANY_NAME}}, including {{CLOUD_PROVIDER_LIST}}." },
+                    { heading: "3. Cloud Provider Selection", content: "Cloud providers must be evaluated for security capabilities before adoption. Approved providers include: {{CLOUD_PROVIDER_LIST}}. New providers require security review and approval by {{POLICY_OWNER}}." },
+                    { heading: "4. Data Protection", subsections: [
+                        { heading: "4.1 Data Classification", content: "All data stored in cloud services must be classified according to the Data Classification Policy. Restricted data requires additional encryption and access controls." },
+                        { heading: "4.2 Encryption", content: "Data at rest shall be encrypted using AES-256 or equivalent. Data in transit shall use TLS 1.2 or higher. {{COMPANY_NAME}} retains control of encryption keys where possible." },
+                        { heading: "4.3 Data Residency", content: "{{DATA_RESIDENCY_POLICY}}" }
+                    ]},
+                    { heading: "5. Access Control", content: "Cloud access shall follow the principle of least privilege. Service accounts shall be monitored and reviewed {{ACCESS_REVIEW_FREQUENCY}}. API keys and credentials shall be stored securely and rotated regularly." },
+                    { heading: "6. Shared Responsibility", content: "{{COMPANY_NAME}} understands and implements its responsibilities under the cloud shared responsibility model. Provider responsibilities shall be documented in service agreements." },
+                    { heading: "7. Monitoring and Logging", content: "Cloud service activity shall be logged and monitored. Anomalous access patterns shall trigger alerts. Logs shall be retained for {{LOG_RETENTION}}." },
+                    { heading: "8. Roles and Responsibilities", content: "The {{POLICY_OWNER}} approves cloud services. IT manages cloud infrastructure. Users must comply with cloud usage guidelines." },
+                    { heading: "9. Enforcement", content: "Unauthorized cloud service usage (shadow IT) is prohibited. Violations may result in service termination and disciplinary action." },
+                    { heading: "10. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            third_party_risk: {
+                id: "third_party_risk", title: "Third-Party Risk Management Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.hasThirdPartyVendors === 'Yes',
+                frameworkMappings: { "NIST": ["SA-9","SA-12"], "ISO27001": ["A.15.1","A.15.2"], "SOC 2": ["CC9.1","CC9.2"], "PCI-DSS": ["12.8"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes requirements for assessing, monitoring, and managing risks associated with third-party vendors who access {{COMPANY_NAME}}'s data or systems." },
+                    { heading: "2. Scope", content: "This policy applies to all third-party vendors, contractors, business associates, and service providers who have access to {{COMPANY_NAME}}'s confidential information or systems." },
+                    { heading: "3. Vendor Assessment", subsections: [
+                        { heading: "3.1 Security Questionnaire", content: "All vendors with access to sensitive data must complete a security questionnaire before engagement. Questionnaires shall be reviewed by {{POLICY_OWNER}}." },
+                        { heading: "3.2 Due Diligence", content: "Vendors shall be evaluated for: security posture, compliance certifications, financial stability, and incident history. High-risk vendors require enhanced due diligence." },
+                        { heading: "3.3 Contract Requirements", content: "Contracts must include security requirements, right-to-audit clauses, data protection terms, breach notification requirements, and termination procedures." }
+                    ]},
+                    { heading: "4. Ongoing Monitoring", content: "Vendor security shall be monitored throughout the relationship. Annual reassessments are required for vendors with access to confidential or restricted data." },
+                    { heading: "5. Data Handling by Vendors", content: "Vendors shall only access the minimum data necessary. Data sharing must be documented and approved. Vendors must comply with {{COMPANY_NAME}}'s data classification and handling requirements." },
+                    { heading: "6. Incident Management", content: "Vendors must report security incidents affecting {{COMPANY_NAME}}'s data within {{VENDOR_REPORTING_TIMEFRAME}}. {{COMPANY_NAME}} reserves the right to audit vendor incident response." },
+                    { heading: "7. Termination", content: "Upon contract termination, vendors must return or securely destroy all {{COMPANY_NAME}} data. Access credentials shall be revoked immediately." },
+                    { heading: "8. Roles and Responsibilities", content: "Procurement initiates vendor assessments. {{POLICY_OWNER}} reviews security posture. Legal ensures contract terms. IT manages technical access." },
+                    { heading: "9. Enforcement", content: "Vendors failing to meet security requirements may have access revoked. Internal staff bypassing vendor assessment procedures may face disciplinary action." },
+                    { heading: "10. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            byod: {
+                id: "byod", title: "Bring Your Own Device (BYOD) Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.hasBYOD === 'Yes' || a.hasBYOD === 'Limited',
+                frameworkMappings: { "NIST": ["AC-1","AC-20"], "ISO27001": ["A.6.2.1","A.13.2.1"], "SOC 2": ["CC6.1","CC6.6"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes requirements for employees who use personal devices to access {{COMPANY_NAME}}'s systems, data, or networks." },
+                    { heading: "2. Scope", content: "This policy applies to all personal devices (smartphones, tablets, laptops) used for work purposes, whether fully permitted or limited to approved roles." },
+                    { heading: "3. Eligibility", content: "{{BYOD_ELIGIBILITY}}" },
+                    { heading: "4. Device Requirements", subsections: [
+                        { heading: "4.1 Registration", content: "All BYOD devices must be registered with IT and enrolled in the Mobile Device Management (MDM) solution." },
+                        { heading: "4.2 Security Configuration", content: "Devices must have: (a) Screen lock with PIN/biometric, (b) Automatic lock after {{SCREEN_LOCK_TIMEOUT}}, (c) Full-disk encryption enabled, (d) Current OS and security patches, (e) Approved anti-malware solution." },
+                        { heading: "4.3 App Management", content: "Only approved business applications may be installed for work purposes. Personal apps with excessive permissions may be restricted." }
+                    ]},
+                    { heading: "5. Data Separation", content: "Company data shall be containerized and separated from personal data. {{COMPANY_NAME}} may remotely wipe company data from lost or compromised devices without affecting personal data." },
+                    { heading: "6. Acceptable Use", content: "BYOD devices used for work are subject to the Acceptable Use Policy. Personal use must not interfere with security controls or company data protection." },
+                    { heading: "7. Support and Liability", content: "IT support for BYOD devices is limited to business applications and connectivity. {{COMPANY_NAME}} is not liable for personal data loss or device damage." },
+                    { heading: "8. Termination of BYOD Access", content: "BYOD access may be revoked for security violations, device compromise, or employment termination. Users must promptly report lost or stolen devices." },
+                    { heading: "9. Roles and Responsibilities", content: "IT manages MDM enrollment and monitoring. Employees maintain device security and report issues. Managers approve BYOD eligibility for their teams." },
+                    { heading: "10. Enforcement", content: "Non-compliant BYOD devices will be blocked from company resources. Repeated violations may result in loss of BYOD privileges." },
+                    { heading: "11. Review and Maintenance", content: "This policy shall be reviewed annually. Next review date: {{REVIEW_DATE}}." }
+                ]
+            },
+            physical_security: {
+                id: "physical_security", title: "Physical Security Policy", version: "1.0", classification: "Internal Use", required: false,
+                condition: (a) => a.companySize !== '1-10' || a.remoteWork === 'Office-based',
+                frameworkMappings: { "NIST": ["PE-1","PE-2","PE-3"], "ISO27001": ["A.11.1"], "SOC 2": ["CC6.4"], "PCI-DSS": ["9.0"] },
+                sections: [
+                    { heading: "1. Purpose", content: "This policy establishes physical security requirements to protect {{COMPANY_NAME}}'s facilities, equipment, and information from unauthorized physical access." },
+                    { heading: "2. Scope", content: "This policy applies to all {{COMPANY_NAME}} offices, data centers, and other facilities housing company assets or sensitive information." },
+                    { heading: "3. Facility Access Control", subsections: [
+                        { heading: "3.1 Entry Controls", content: "Access to facilities shall be controlled through {{PHYSICAL_ACCESS_METHOD}}. Visitor access requires escort and sign-in procedures." },
+                        { heading: "3.2 Visitor Management", content: "All visitors must sign in, wear visible badges, and be escorted in sensitive areas. Visitor logs shall be retained for {{VISITOR_LOG_RETENTION}}." },
+                        { heading: "3.3 After-Hours Access", content: "After-hours access requires authorization and may be logged. Cleaning and maintenance staff must be supervised in sensitive areas." }
+                    ]},
+                    { heading: "4. Equipment Security", content: "Equipment shall be protected from environmental hazards and unauthorized access. Servers and network equipment shall be in locked rooms with restricted access." },
+                    { heading: "5. Workstation Security", content: "Workstations shall be locked or logged off when unattended. Sensitive documents shall not be left on desks overnight." },
+                    { heading: "6. Media Handling", content: "Physical media containing sensitive data shall be labeled, stored securely, and destroyed using approved methods when no longer needed." },
+                    { heading: "7. Roles and Responsibilities", content: "Facilities manages physical access systems. Department heads ensure compliance within their areas. All employees must follow physical security procedures." },
+                    { heading: "8. Enforcement", content: "Tailgating, propping doors, and unauthorized access attempts are prohibited violations. Incidents shall be reported to {{SECURITY_CONTACT}}." },
+                    { heading: "9. Review and Maintenance", content: "This policy shall be reviewed annually. Physical security controls shall be tested {{PHYSICAL_TEST_FREQUENCY}}. Next review date: {{REVIEW_DATE}}." }
+                ]
+            }
+        };
+
+        // ============================================
+        // VARIABLE REPLACEMENT ENGINE
+        // ============================================
+        const variableEngine = {
+            // Size-based variable mappings
+            getPolicyOwner: (size) => {
+                const map = { '1-10': 'designated IT lead or business owner', '11-50': 'IT Manager', '51-200': 'Information Security Officer', '200+': 'Chief Information Security Officer (CISO)' };
+                return map[size] || 'Information Security Officer';
+            },
+            getApprovalAuthority: (size) => {
+                const map = { '1-10': 'CEO / Business Owner', '11-50': 'CEO / Managing Director', '51-200': 'Executive Leadership Team', '200+': 'Board of Directors / Audit Committee' };
+                return map[size] || 'Executive Leadership';
+            },
+            getTrainingFrequency: (size) => {
+                const map = { '1-10': 'annually', '11-50': 'annually with role-based modules', '51-200': 'quarterly phishing simulations plus annual training', '200+': 'quarterly simulations plus role-based and specialized training' };
+                return map[size] || 'annually';
+            },
+            getIncidentTeam: (size) => {
+                const map = { '1-10': 'designated individual', '11-50': 'IT Manager and HR', '51-200': 'formal Incident Response Team with defined roles', '200+': 'dedicated Incident Response Team with 24/7 on-call and external forensics retainer' };
+                return map[size] || 'Incident Response Team';
+            },
+            getRiskFrequency: (size) => {
+                const map = { '1-10': 'annually', '11-50': 'annually with ad-hoc assessments for significant changes', '51-200': 'annually with quarterly reviews', '200+': 'continuously with annual formal assessment' };
+                return map[size] || 'annually';
+            },
+            getPasswordExpiry: (size) => {
+                return size === '1-10' ? '90 days' : '90 days (or as configured by MFA)';
+            },
+            getMFARequirement: (size) => {
+                return size === '1-10' ? 'Multi-factor authentication is strongly recommended for all accounts.' : 'Multi-factor authentication (MFA) is mandatory for all user accounts.';
+            },
+            getAccessReviewSchedule: (size) => {
+                const map = { '1-10': 'Access rights shall be reviewed upon role changes.', '11-50': 'Access rights shall be reviewed semi-annually.', '51-200': 'Access rights shall be reviewed quarterly.', '200+': 'Access rights shall be reviewed quarterly with automated recertification.' };
+                return map[size] || 'Access rights shall be reviewed annually.';
+            },
+            getPrivilegedAccessPolicy: (size) => {
+                if (size === '1-10') return 'Privileged accounts (administrator access) shall be limited to essential personnel and monitored.';
+                return 'Privileged access shall be managed through a Privileged Access Management (PAM) solution. All privileged activity shall be logged and reviewed. Emergency access accounts require documented approval.';
+            },
+            getRemoteAccessPolicy: (answers) => {
+                if (answers.remoteWork === 'Office-based') return '';
+                const base = 'Employees accessing ' + answers.companyName + ' systems from outside the corporate network must use approved VPN solutions and multi-factor authentication.';
+                if (answers.remoteWork === 'All remote') return base + ' All-remote employees must maintain a secure home office environment per the Remote Work Security Policy.';
+                return base + ' Hybrid employees must follow remote work security requirements when working outside the office.';
+            },
+            getBYODPolicy: (answers) => {
+                if (answers.hasBYOD === 'No') return '';
+                const base = 'Personal devices used for work purposes must be registered with IT, maintain current security patches, and comply with mobile device management (MDM) policies.';
+                if (answers.hasBYOD === 'Limited') return base + ' BYOD access is limited to approved roles and requires manager authorization.';
+                return base + ' All BYOD devices must be enrolled in the corporate MDM solution.';
+            },
+            getCloudUsagePolicy: (answers) => {
+                if (answers.cloudProviders === 'None') return '';
+                return 'Employees may use approved cloud services for business purposes. All cloud-stored data must comply with the Data Classification Policy. Unauthorized cloud services (shadow IT) are prohibited.';
+            },
+            getRemoteAccessControls: (answers) => {
+                if (answers.remoteWork === 'Office-based') return '';
+                return 'Remote access requires VPN with MFA. Session timeouts shall be configured. Remote desktop access requires additional approval.';
+            },
+            getPHIMention: (answers) => {
+                return answers.hasPHI === 'Yes' ? 'protected health information (PHI)' : '';
+            },
+            getPCIMention: (answers) => {
+                return answers.hasPaymentProcessing === 'Yes' ? 'payment card data (PCI-DSS scope)' : '';
+            },
+            getEncryptionRequirement: (answers) => {
+                if (answers.companySize === '1-10') return 'Encryption is required for Restricted data and recommended for Confidential data.';
+                return 'Encryption is mandatory for all Confidential and Restricted data at rest and in transit.';
+            },
+            getThirdPartyDataSharing: (answers) => {
+                if (answers.hasThirdPartyVendors !== 'Yes') return '';
+                return 'Third-party data sharing requires documented approval and a Data Processing Agreement (DPA) or Business Associate Agreement (BAA) where applicable.';
+            },
+            getThirdPartyRiskSection: (answers) => {
+                if (answers.hasThirdPartyVendors !== 'Yes') return '';
+                return 'Third-party vendors with access to company systems or data shall undergo security assessments before engagement and annually thereafter. Vendor risk shall be included in the overall risk register.';
+            },
+            getReportingTimeframe: (size) => {
+                const map = { '1-10': '24 hours', '11-50': '12 hours', '51-200': '4 hours', '200+': '1 hour' };
+                return map[size] || '24 hours';
+            },
+            getPostIncidentReview: (size) => {
+                if (size === '1-10') return 'A brief review shall be conducted to identify lessons learned.';
+                return 'A formal post-incident review shall be conducted with documented findings and action items.';
+            },
+            getReviewTimeframe: (size) => {
+                const map = { '1-10': '30 days', '11-50': '14 days', '51-200': '7 days', '200+': '72 hours' };
+                return map[size] || '30 days';
+            },
+            getIncidentRoles: (answers) => {
+                const team = variableEngine.getIncidentTeam(answers.companySize);
+                return 'The ' + team + ' is responsible for incident response. All employees must report incidents to ' + answers.companyName + ' security contact.';
+            },
+            getRiskApprover: (size) => {
+                const map = { '1-10': 'the business owner', '11-50': 'senior management', '51-200': 'the Executive Leadership Team', '200+': 'the Board Risk Committee' };
+                return map[size] || 'senior management';
+            },
+            getSplitTunnelPolicy: (answers) => {
+                return answers.companySize === '1-10' ? 'permitted with caution' : 'prohibited unless explicitly approved';
+            },
+            getScreenLockTimeout: (size) => {
+                const map = { '1-10': '15 minutes', '11-50': '10 minutes', '51-200': '5 minutes', '200+': '5 minutes' };
+                return map[size] || '10 minutes';
+            },
+            getCloudProviderList: (answers) => {
+                const map = { 'AWS': 'Amazon Web Services (AWS)', 'Azure': 'Microsoft Azure', 'GCP': 'Google Cloud Platform (GCP)', 'Multiple': 'multiple cloud providers (AWS, Azure, GCP, or others)' };
+                return map[answers.cloudProviders] || 'approved cloud providers';
+            },
+            getDataResidencyPolicy: (answers) => {
+                if (answers.jurisdiction === 'EU') return 'Data residency must comply with GDPR requirements. EU personal data shall remain within the European Economic Area unless adequate safeguards are in place.';
+                if (answers.jurisdiction === 'UK') return 'UK personal data shall be stored within the UK or in jurisdictions with adequacy decisions.';
+                return 'Data residency requirements shall be documented based on applicable regulations and business requirements.';
+            },
+            getLogRetention: (size) => {
+                const map = { '1-10': '1 year', '11-50': '1 year', '51-200': '3 years', '200+': '7 years or as required by regulation' };
+                return map[size] || '1 year';
+            },
+            getVendorReportingTimeframe: (size) => {
+                const map = { '1-10': '24 hours', '11-50': '12 hours', '51-200': '4 hours', '200+': '1 hour' };
+                return map[size] || '24 hours';
+            },
+            getBYODEligibility: (answers) => {
+                if (answers.hasBYOD === 'Yes') return 'All employees are eligible to participate in the BYOD program with manager approval.';
+                if (answers.hasBYOD === 'Limited') return 'BYOD is limited to specific roles approved by department managers and IT.';
+                return 'BYOD is not permitted.';
+            },
+            getPhysicalAccessMethod: (size) => {
+                const map = { '1-10': 'key or lock', '11-50': 'key card access', '51-200': 'badge access with audit logging', '200+': 'multi-factor badge access with biometric verification' };
+                return map[size] || 'approved access control';
+            },
+            getVisitorLogRetention: (size) => {
+                const map = { '1-10': '6 months', '11-50': '1 year', '51-200': '2 years', '200+': '3 years' };
+                return map[size] || '1 year';
+            },
+            getPhysicalTestFrequency: (size) => {
+                const map = { '1-10': 'annually', '11-50': 'annually', '51-200': 'semi-annually', '200+': 'quarterly' };
+                return map[size] || 'annually';
+            },
+            getDPORequirement: (answers) => {
+                if (answers.companySize === '200+' || answers.industry === 'Healthcare') return 'A Data Protection Officer (DPO) shall be appointed given the scale and nature of processing activities.';
+                return 'A Data Protection Officer (DPO) shall be appointed if required by the nature, scope, or context of processing activities.';
+            },
+            getRequestAcknowledgment: (size) => {
+                return size === '200+' ? '24 hours' : '72 hours';
+            },
+            getRequestFulfillment: (size) => {
+                return size === '200+' ? '15 days' : '30 days';
+            },
+            getTerminationTimeframe: (size) => {
+                const map = { '1-10': 'immediately', '11-50': 'within 24 hours', '51-200': 'within 4 hours', '200+': 'within 1 hour' };
+                return map[size] || 'within 24 hours';
+            },
+            getPatchTimeframe: (size) => {
+                const map = { '1-10': '30 days', '11-50': '14 days', '51-200': '7 days', '200+': '72 hours' };
+                return map[size] || '14 days';
+            },
+            getSecurityContact: (answers) => {
+                return 'security@' + answers.companyName.toLowerCase().replace(/\s+/g, '') + '.com';
+            },
+            getRegulatoryFrameworks: (answers) => {
+                const frameworks = [];
+                if (answers.regulations && answers.regulations.length > 0 && !answers.regulations.includes('None')) {
+                    frameworks.push(...answers.regulations);
+                }
+                if (answers.hasPHI === 'Yes' && !frameworks.includes('HIPAA')) frameworks.push('HIPAA');
+                if (answers.hasPaymentProcessing === 'Yes' && !frameworks.includes('PCI-DSS')) frameworks.push('PCI-DSS');
+                if (answers.jurisdiction === 'EU' && !frameworks.includes('GDPR')) frameworks.push('GDPR');
+                return frameworks.length > 0 ? frameworks.join(', ') : 'applicable laws and regulations';
+            }
+        };
+
+        // ============================================
+        // MAIN APPLICATION STATE
+        // ============================================
+        let currentStep = 1;
+        const totalSteps = 4;
+        let formData = {};
+        let generatedPolicies = [];
+        let generatedDocument = '';
+
+        // ============================================
+        // DOM ELEMENTS
+        // ============================================
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const progressLineFill = document.getElementById('progressLineFill');
+        const loadingOverlay = document.getElementById('loadingOverlay');
+        const loadingSubtext = document.getElementById('loadingSubtext');
+        const formSection = document.getElementById('formSection');
+        const resultsSection = document.getElementById('resultsSection');
+
+        // ============================================
+        // PROGRESS BAR UPDATE
+        // ============================================
+        function updateProgress() {
+            const progress = ((currentStep - 1) / (totalSteps - 1)) * 100;
+            progressLineFill.style.width = progress + '%';
+            document.querySelectorAll('.progress-step').forEach(step => {
+                const stepNum = parseInt(step.dataset.step);
+                step.classList.remove('active', 'completed');
+                if (stepNum === currentStep) step.classList.add('active');
+                else if (stepNum < currentStep) step.classList.add('completed');
+            });
+        }
+
+        // ============================================
+        // STEP NAVIGATION
+        // ============================================
+        function showStep(step) {
+            document.querySelectorAll('.step-content').forEach(el => el.classList.remove('active'));
+            document.getElementById('step' + step).classList.add('active');
+            prevBtn.style.visibility = step === 1 ? 'hidden' : 'visible';
+            nextBtn.textContent = step === totalSteps ? 'Generate Policies →' : 'Next Step →';
+            updateProgress();
+            if (step === totalSteps) populateReview();
+        }
+
+        function nextStep() {
+            if (validateStep(currentStep)) {
+                saveStepData(currentStep);
+                if (currentStep < totalSteps) {
+                    currentStep++;
+                    showStep(currentStep);
+                } else {
+                    generatePolicies();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                currentStep--;
+                showStep(currentStep);
+            }
+        }
+
+        // ============================================
+        // VALIDATION
+        // ============================================
+        function validateStep(step) {
+            let isValid = true;
+            document.querySelectorAll('.error-message').forEach(el => el.classList.remove('show'));
+            document.querySelectorAll('.form-group').forEach(el => el.classList.remove('has-error'));
+
+            if (step === 1) {
+                const companyName = document.getElementById('companyName').value.trim();
+                const industry = document.getElementById('industry').value;
+                const companySize = document.querySelector('input[name="companySize"]:checked');
+                const jurisdiction = document.getElementById('jurisdiction').value;
+
+                if (!companyName) { showError('companyName', 'Please enter your company name.'); isValid = false; }
+                if (!industry) { showError('industry', 'Please select an industry.'); isValid = false; }
+                if (!companySize) { showError('companySize', 'Please select a company size.'); isValid = false; }
+                if (!jurisdiction) { showError('jurisdiction', 'Please select a jurisdiction.'); isValid = false; }
+            }
+            return isValid;
+        }
+
+        function showError(fieldId, message) {
+            const errorEl = document.getElementById('error-' + fieldId);
+            if (errorEl) { errorEl.textContent = message; errorEl.classList.add('show'); }
+            const field = document.getElementById(fieldId) || document.querySelector(`[name="${fieldId}"]`);
+            if (field) field.closest('.form-group').classList.add('has-error');
+        }
+
+        // ============================================
+        // SAVE STEP DATA
+        // ============================================
+        function saveStepData(step) {
+            if (step === 1) {
+                formData.companyName = document.getElementById('companyName').value.trim();
+                formData.industry = document.getElementById('industry').value;
+                formData.companySize = document.querySelector('input[name="companySize"]:checked')?.value;
+                formData.jurisdiction = document.getElementById('jurisdiction').value;
+            } else if (step === 2) {
+                formData.hasSensitiveData = document.querySelector('input[name="hasSensitiveData"]:checked')?.value || 'No';
+                formData.hasPaymentProcessing = document.querySelector('input[name="hasPaymentProcessing"]:checked')?.value || 'No';
+                formData.hasPHI = document.querySelector('input[name="hasPHI"]:checked')?.value || 'No';
+                formData.remoteWork = document.querySelector('input[name="remoteWork"]:checked')?.value || 'Office-based';
+                formData.cloudProviders = document.querySelector('input[name="cloudProviders"]:checked')?.value || 'None';
+                formData.hasThirdPartyVendors = document.querySelector('input[name="hasThirdPartyVendors"]:checked')?.value || 'No';
+                formData.hasBYOD = document.querySelector('input[name="hasBYOD"]:checked')?.value || 'No';
+            } else if (step === 3) {
+                const checkedRegs = document.querySelectorAll('input[name="regulations"]:checked');
+                formData.regulations = Array.from(checkedRegs).map(cb => cb.value);
+                formData.additionalNotes = document.getElementById('additionalNotes').value.trim();
+            }
+        }
+
+        // ============================================
+        // POPULATE REVIEW STEP
+        // ============================================
+        function populateReview() {
+            document.getElementById('review-companyName').textContent = formData.companyName || '—';
+            document.getElementById('review-industry').textContent = formData.industry || '—';
+            document.getElementById('review-companySize').textContent = formData.companySize || '—';
+            document.getElementById('review-jurisdiction').textContent = formData.jurisdiction || '—';
+            document.getElementById('review-hasSensitiveData').textContent = formData.hasSensitiveData || '—';
+            document.getElementById('review-hasPaymentProcessing').textContent = formData.hasPaymentProcessing || '—';
+            document.getElementById('review-hasPHI').textContent = formData.hasPHI || '—';
+            document.getElementById('review-remoteWork').textContent = formData.remoteWork || '—';
+            document.getElementById('review-cloudProviders').textContent = formData.cloudProviders || '—';
+            document.getElementById('review-hasThirdPartyVendors').textContent = formData.hasThirdPartyVendors || '—';
+            document.getElementById('review-hasBYOD').textContent = formData.hasBYOD || '—';
+            document.getElementById('review-regulations').textContent = formData.regulations?.join(', ') || 'None';
+
+            const policies = determinePolicies();
+            const previewContainer = document.getElementById('policyPreview');
+            previewContainer.innerHTML = '';
+            policies.forEach(policy => {
+                const tag = document.createElement('span');
+                tag.className = 'policy-tag ' + (policy.core ? 'core' : '');
+                tag.textContent = policy.name;
+                previewContainer.appendChild(tag);
+            });
+        }
+
+        // ============================================
+        // POLICY DETERMINATION LOGIC
+        // ============================================
+        function determinePolicies() {
+            const policies = [
+                { name: 'Acceptable Use Policy', core: true },
+                { name: 'Access Control Policy', core: true },
+                { name: 'Data Classification & Handling', core: true },
+                { name: 'Incident Response Policy', core: true },
+                { name: 'Risk Assessment Policy', core: true }
+            ];
+            if (formData.industry === 'Healthcare' || formData.hasPHI === 'Yes' || (formData.regulations && formData.regulations.includes('HIPAA'))) {
+                policies.push({ name: 'HIPAA Security Rule', core: false });
+            }
+            if (formData.hasPaymentProcessing === 'Yes' || (formData.regulations && formData.regulations.includes('PCI-DSS'))) {
+                policies.push({ name: 'PCI-DSS Compliance', core: false });
+            }
+            if (formData.jurisdiction === 'EU' || (formData.regulations && formData.regulations.includes('GDPR'))) {
+                policies.push({ name: 'GDPR Data Protection', core: false });
+            }
+            if (formData.remoteWork !== 'Office-based') {
+                policies.push({ name: 'Remote Work Security', core: false });
+            }
+            if (formData.cloudProviders !== 'None') {
+                policies.push({ name: 'Cloud Security Policy', core: false });
+            }
+            if (formData.hasThirdPartyVendors === 'Yes') {
+                policies.push({ name: 'Third-Party Risk Management', core: false });
+            }
+            if (formData.hasBYOD === 'Yes' || formData.hasBYOD === 'Limited') {
+                policies.push({ name: 'BYOD Policy', core: false });
+            }
+            if (formData.companySize !== '1-10' || formData.remoteWork === 'Office-based') {
+                policies.push({ name: 'Physical Security Policy', core: false });
+            }
+            return policies;
+        }
+
+        // ============================================
+        // TEMPLATE GENERATION ENGINE
+        // ============================================
+        function generatePolicies() {
+            loadingOverlay.classList.add('active');
+            loadingSubtext.textContent = 'Assembling templates...';
+
+            setTimeout(() => {
+                loadingSubtext.textContent = 'Customizing for your organization...';
+
+                setTimeout(() => {
+                    loadingSubtext.textContent = 'Building final document...';
+
+                    setTimeout(() => {
+                        // Build the complete document
+                        generatedDocument = buildCompleteDocument();
+
+                        // Switch to results view
+                        loadingOverlay.classList.remove('active');
+                        formSection.style.display = 'none';
+                        document.getElementById('progressContainer').style.display = 'none';
+                        resultsSection.classList.add('active');
+
+                        // Populate results
+                        populateResults();
+
+                        // Scroll to top
+                        window.scrollTo(0, 0);
+                    }, 800);
+                }, 600);
+            }, 500);
+        }
+
+        function buildCompleteDocument() {
+            const effectiveDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            const reviewDate = new Date();
+            reviewDate.setFullYear(reviewDate.getFullYear() + 1);
+            const reviewDateStr = reviewDate.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+
+            // Build variable map
+            const vars = {
+                COMPANY_NAME: formData.companyName,
+                EFFECTIVE_DATE: effectiveDate,
+                REVIEW_DATE: reviewDateStr,
+                POLICY_OWNER: variableEngine.getPolicyOwner(formData.companySize),
+                APPROVAL_AUTHORITY: variableEngine.getApprovalAuthority(formData.companySize),
+                COMPANY_SIZE: formData.companySize,
+                INDUSTRY: formData.industry,
+                PRIMARY_JURISDICTION: formData.jurisdiction,
+                REGULATORY_FRAMEWORKS: variableEngine.getRegulatoryFrameworks(formData),
+                SECURITY_CONTACT: variableEngine.getSecurityContact(formData),
+                TRAINING_FREQUENCY: variableEngine.getTrainingFrequency(formData.companySize),
+                INCIDENT_RESPONSE_TEAM: variableEngine.getIncidentTeam(formData.companySize),
+                RISK_ASSESSMENT_FREQUENCY: variableEngine.getRiskFrequency(formData.companySize),
+                PASSWORD_EXPIRY: variableEngine.getPasswordExpiry(formData.companySize),
+                MFA_REQUIREMENT: variableEngine.getMFARequirement(formData.companySize),
+                ACCESS_REVIEW_SCHEDULE: variableEngine.getAccessReviewSchedule(formData.companySize),
+                PRIVILEGED_ACCESS_POLICY: variableEngine.getPrivilegedAccessPolicy(formData.companySize),
+                REMOTE_ACCESS_POLICY: variableEngine.getRemoteAccessPolicy(formData),
+                BYOD_POLICY: variableEngine.getBYODPolicy(formData),
+                CLOUD_USAGE_POLICY: variableEngine.getCloudUsagePolicy(formData),
+                REMOTE_ACCESS_CONTROLS: variableEngine.getRemoteAccessControls(formData),
+                PHI_MENTION: variableEngine.getPHIMention(formData),
+                PCI_MENTION: variableEngine.getPCIMention(formData),
+                ENCRYPTION_REQUIREMENT: variableEngine.getEncryptionRequirement(formData),
+                THIRDPARTY_DATA_SHARING: variableEngine.getThirdPartyDataSharing(formData),
+                THIRDPARTY_RISK_SECTION: variableEngine.getThirdPartyRiskSection(formData),
+                REPORTING_TIMEFRAME: variableEngine.getReportingTimeframe(formData.companySize),
+                POST_INCIDENT_REVIEW: variableEngine.getPostIncidentReview(formData.companySize),
+                REVIEW_TIMEFRAME: variableEngine.getReviewTimeframe(formData.companySize),
+                INCIDENT_ROLES: variableEngine.getIncidentRoles(formData),
+                RISK_APPROVER: variableEngine.getRiskApprover(formData.companySize),
+                SPLIT_TUNNEL_POLICY: variableEngine.getSplitTunnelPolicy(formData),
+                SCREEN_LOCK_TIMEOUT: variableEngine.getScreenLockTimeout(formData.companySize),
+                CLOUD_PROVIDER_LIST: variableEngine.getCloudProviderList(formData),
+                DATA_RESIDENCY_POLICY: variableEngine.getDataResidencyPolicy(formData),
+                LOG_RETENTION: variableEngine.getLogRetention(formData.companySize),
+                VENDOR_REPORTING_TIMEFRAME: variableEngine.getVendorReportingTimeframe(formData.companySize),
+                BYOD_ELIGIBILITY: variableEngine.getBYODEligibility(formData),
+                PHYSICAL_ACCESS_METHOD: variableEngine.getPhysicalAccessMethod(formData.companySize),
+                VISITOR_LOG_RETENTION: variableEngine.getVisitorLogRetention(formData.companySize),
+                PHYSICAL_TEST_FREQUENCY: variableEngine.getPhysicalTestFrequency(formData.companySize),
+                DPO_REQUIREMENT: variableEngine.getDPORequirement(formData),
+                REQUEST_ACKNOWLEDGMENT: variableEngine.getRequestAcknowledgment(formData.companySize),
+                REQUEST_FULFILLMENT: variableEngine.getRequestFulfillment(formData.companySize),
+                TERMINATION_TIMEFRAME: variableEngine.getTerminationTimeframe(formData.companySize),
+                PATCH_TIMEFRAME: variableEngine.getPatchTimeframe(formData.companySize)
+            };
+
+            // Select applicable policies
+            const selectedPolicies = [];
+            for (const [key, template] of Object.entries(policyTemplates)) {
+                if (template.required) {
+                    selectedPolicies.push(template);
+                } else if (template.condition && template.condition(formData)) {
+                    selectedPolicies.push(template);
+                }
+            }
+
+            generatedPolicies = selectedPolicies;
+
+            // Build document
+            let doc = '';
+            doc += '<h1>' + formData.companyName + ' Information Security Policy Suite</h1>';
+            doc += '<p><strong>Effective Date:</strong> ' + effectiveDate + '<br>';
+            doc += '<strong>Version:</strong> 1.0<br>';
+            doc += '<strong>Classification:</strong> Internal Use<br>';
+            doc += '<strong>Approved By:</strong> ' + vars.APPROVAL_AUTHORITY + '</p>';
+            doc += '<hr>';
+
+            // Table of Contents
+            doc += '<h2>Table of Contents</h2>';
+            doc += '<ol>';
+            selectedPolicies.forEach((policy, index) => {
+                doc += '<li>' + policy.title + '</li>';
+            });
+            doc += '</ol>';
+            doc += '<hr>';
+
+            // Generate each policy
+            selectedPolicies.forEach((policy, index) => {
+                doc += '<h2>Policy ' + (index + 1) + ': ' + policy.title + '</h2>';
+                doc += '<p><strong>Version:</strong> ' + policy.version + ' | <strong>Classification:</strong> ' + policy.classification + '</p>';
+
+                // Framework mappings
+                if (policy.frameworkMappings) {
+                    doc += '<p><strong>Framework Mappings:</strong> ';
+                    const mappings = [];
+                    for (const [framework, controls] of Object.entries(policy.frameworkMappings)) {
+                        mappings.push(framework + ' (' + controls.join(', ') + ')');
+                    }
+                    doc += mappings.join('; ') + '</p>';
+                }
+
+                doc += '<hr>';
+
+                // Process sections
+                policy.sections.forEach(section => {
+                    doc += '<h3>' + section.heading + '</h3>';
+
+                    if (section.content) {
+                        let content = section.content;
+                        // Replace all variables
+                        for (const [key, value] of Object.entries(vars)) {
+                            content = content.replace(new RegExp('{{' + key + '}}', 'g'), value);
+                        }
+                        // Clean up empty placeholders
+                        content = content.replace(/\s+/g, ' ').trim();
+                        if (content) {
+                            doc += '<p>' + content + '</p>';
+                        }
+                    }
+
+                    if (section.subsections) {
+                        section.subsections.forEach(sub => {
+                            // Check conditional
+                            if (sub.conditional) {
+                                try {
+                                    const condition = eval(sub.conditional.replace(/([a-zA-Z_]+)/g, 'formData.$1'));
+                                    if (!condition) return;
+                                } catch (e) { return; }
+                            }
+
+                            doc += '<h4>' + sub.heading + '</h4>';
+                            let content = sub.content;
+                            for (const [key, value] of Object.entries(vars)) {
+                                content = content.replace(new RegExp('{{' + key + '}}', 'g'), value);
+                            }
+                            content = content.replace(/\s+/g, ' ').trim();
+                            if (content) {
+                                doc += '<p>' + content + '</p>';
+                            }
+                        });
+                    }
+                });
+
+                doc += '<div style="page-break-after: always;"></div>';
+            });
+
+            // Add document footer
+            doc += '<h2>Document Control</h2>';
+            doc += '<p>This document is the property of ' + formData.companyName + '. Unauthorized distribution is prohibited.</p>';
+            doc += '<p><strong>Document Owner:</strong> ' + vars.POLICY_OWNER + '<br>';
+            doc += '<strong>Next Review Date:</strong> ' + reviewDateStr + '<br>';
+            doc += '<strong>Distribution:</strong> All employees and contractors</p>';
+
+            return doc;
+        }
+
+        // ============================================
+        // POPULATE RESULTS
+        // ============================================
+        function populateResults() {
+            // Generated policy list
+            const policyList = document.getElementById('generatedPolicyList');
+            policyList.innerHTML = '';
+            generatedPolicies.forEach(policy => {
+                const tag = document.createElement('span');
+                tag.className = 'policy-tag ' + (policy.required ? 'core' : '');
+                tag.textContent = policy.title;
+                policyList.appendChild(tag);
+            });
+
+            // Framework mappings
+            const frameworkDiv = document.getElementById('frameworkMappings');
+            frameworkDiv.innerHTML = '';
+            const allFrameworks = {};
+            generatedPolicies.forEach(policy => {
+                if (policy.frameworkMappings) {
+                    for (const [framework, controls] of Object.entries(policy.frameworkMappings)) {
+                        if (!allFrameworks[framework]) allFrameworks[framework] = new Set();
+                        controls.forEach(c => allFrameworks[framework].add(c));
+                    }
+                }
+            });
+            for (const [framework, controls] of Object.entries(allFrameworks)) {
+                const badge = document.createElement('span');
+                badge.className = 'framework-badge';
+                badge.textContent = framework + ': ' + Array.from(controls).join(', ');
+                frameworkDiv.appendChild(badge);
+            }
+
+            // Document preview
+            document.getElementById('docPreview').innerHTML = generatedDocument;
+        }
+
+        // ============================================
+        // PDF EXPORT
+        // ============================================
+        function exportPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ unit: 'pt', format: 'letter' });
+
+            // Convert HTML to plain text for PDF
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = generatedDocument;
+
+            let yPos = 60;
+            const pageHeight = 720;
+            const margin = 60;
+            const maxWidth = 500;
+
+            function addText(text, fontSize, isBold, indent) {
+                doc.setFontSize(fontSize);
+                doc.setFont('helvetica', isBold ? 'bold' : 'normal');
+                const lines = doc.splitTextToSize(text, maxWidth - (indent || 0));
+                if (yPos + lines.length * fontSize * 1.2 > pageHeight - margin) {
+                    doc.addPage();
+                    yPos = 60;
+                }
+                doc.text(lines, margin + (indent || 0), yPos);
+                yPos += lines.length * fontSize * 1.2 + 10;
+            }
+
+            // Parse and render
+            const elements = tempDiv.querySelectorAll('h1, h2, h3, h4, p');
+            elements.forEach(el => {
+                const tag = el.tagName.toLowerCase();
+                const text = el.textContent.trim();
+                if (!text) return;
+
+                if (tag === 'h1') {
+                    addText(text, 18, true, 0);
+                    doc.setDrawColor(20, 184, 166);
+                    doc.line(margin, yPos - 5, margin + maxWidth, yPos - 5);
+                    yPos += 10;
+                } else if (tag === 'h2') {
+                    addText(text, 14, true, 0);
+                } else if (tag === 'h3') {
+                    addText(text, 12, true, 0);
+                } else if (tag === 'h4') {
+                    addText(text, 11, true, 20);
+                } else if (tag === 'p') {
+                    addText(text, 10, false, 0);
+                }
+            });
+
+            doc.save(formData.companyName.replace(/\s+/g, '_') + '_Security_Policies.pdf');
+        }
+
+        // ============================================
+        // MARKDOWN EXPORT
+        // ============================================
+        function exportMarkdown() {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = generatedDocument;
+
+            let md = '';
+            const elements = tempDiv.querySelectorAll('h1, h2, h3, h4, p');
+            elements.forEach(el => {
+                const tag = el.tagName.toLowerCase();
+                const text = el.textContent.trim();
+                if (!text) return;
+
+                if (tag === 'h1') md += '# ' + text + '\n\n';
+                else if (tag === 'h2') md += '## ' + text + '\n\n';
+                else if (tag === 'h3') md += '### ' + text + '\n\n';
+                else if (tag === 'h4') md += '#### ' + text + '\n\n';
+                else if (tag === 'p') md += text + '\n\n';
+            });
+
+            const blob = new Blob([md], { type: 'text/markdown' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = formData.companyName.replace(/\s+/g, '_') + '_Security_Policies.md';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================
+        // PLAIN TEXT EXPORT
+        // ============================================
+        function exportText() {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = generatedDocument;
+
+            let text = '';
+            const elements = tempDiv.querySelectorAll('h1, h2, h3, h4, p');
+            elements.forEach(el => {
+                const tag = el.tagName.toLowerCase();
+                const content = el.textContent.trim();
+                if (!content) return;
+
+                if (tag === 'h1') text += content.toUpperCase() + '\n' + '='.repeat(content.length) + '\n\n';
+                else if (tag === 'h2') text += content + '\n' + '-'.repeat(content.length) + '\n\n';
+                else if (tag === 'h3') text += content + '\n\n';
+                else if (tag === 'h4') text += '    ' + content + '\n\n';
+                else if (tag === 'p') text += content + '\n\n';
+            });
+
+            const blob = new Blob([text], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = formData.companyName.replace(/\s+/g, '_') + '_Security_Policies.txt';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // ============================================
+        // START OVER
+        // ============================================
+        function startOver() {
+            currentStep = 1;
+            formData = {};
+            generatedPolicies = [];
+            generatedDocument = '';
+
+            // Reset form
+            document.getElementById('policyForm').reset();
+            document.querySelectorAll('.radio-option, .checkbox-option').forEach(el => el.classList.remove('selected'));
+            document.querySelectorAll('.error-message').forEach(el => el.classList.remove('show'));
+            document.querySelectorAll('.form-group').forEach(el => el.classList.remove('has-error'));
+
+            // Reset UI
+            resultsSection.classList.remove('active');
+            formSection.style.display = 'block';
+            document.getElementById('progressContainer').style.display = 'block';
+            showStep(1);
+            window.scrollTo(0, 0);
+        }
+
+        // ============================================
+        // EVENT LISTENERS
+        // ============================================
+        prevBtn.addEventListener('click', prevStep);
+        nextBtn.addEventListener('click', nextStep);
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && currentStep < totalSteps) {
+                e.preventDefault();
+                nextStep();
+            }
+        });
+
+        // Radio button styling
+        document.querySelectorAll('.radio-option').forEach(option => {
+            const input = option.querySelector('input[type="radio"]');
+            if (input) {
+                input.addEventListener('change', () => {
+                    const name = input.name;
+                    document.querySelectorAll(`.radio-option input[name="${name}"]`).forEach(radio => {
+                        radio.closest('.radio-option').classList.remove('selected');
+                    });
+                    option.classList.add('selected');
+                });
+            }
+        });
+
+        // Checkbox styling
+        document.querySelectorAll('.checkbox-option').forEach(option => {
+            const input = option.querySelector('input[type="checkbox"]');
+            if (input) {
+                input.addEventListener('change', () => {
+                    option.classList.toggle('selected', input.checked);
+                });
+            }
+        });
+
+        // Initialize
+        updateProgress();
+    </script>
+</body>
+</html>
